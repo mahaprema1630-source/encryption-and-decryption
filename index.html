@@ -3,65 +3,117 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Password Strength Checker</title>
+<title>Secure Text Encryptor</title>
 
 <style>
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+    font-family: 'Segoe UI', sans-serif;
+}
+
 body {
-    font-family: Arial, sans-serif;
-    background: linear-gradient(135deg, #667eea, #764ba2);
+    height: 100vh;
     display: flex;
     justify-content: center;
     align-items: center;
-    height: 100vh;
+    background: linear-gradient(135deg, #141e30, #243b55);
 }
 
 .container {
-    background: white;
+    width: 420px;
     padding: 30px;
-    border-radius: 10px;
-    width: 350px;
-    box-shadow: 0 10px 25px rgba(0,0,0,0.2);
+    border-radius: 20px;
+    background: rgba(255, 255, 255, 0.08);
+    backdrop-filter: blur(15px);
+    box-shadow: 0 8px 32px rgba(0,0,0,0.4);
     text-align: center;
+    color: white;
+    animation: fadeIn 1s ease-in-out;
+}
+
+@keyframes fadeIn {
+    from {opacity: 0; transform: translateY(20px);}
+    to {opacity: 1; transform: translateY(0);}
 }
 
 h2 {
     margin-bottom: 20px;
+    font-weight: 600;
+    letter-spacing: 1px;
+}
+
+textarea {
+    width: 100%;
+    height: 90px;
+    padding: 12px;
+    border-radius: 12px;
+    border: none;
+    resize: none;
+    outline: none;
+    margin-bottom: 15px;
+    font-size: 14px;
 }
 
 input {
     width: 100%;
     padding: 10px;
-    font-size: 16px;
-    border: 2px solid #ccc;
-    border-radius: 5px;
+    border-radius: 10px;
+    border: none;
     outline: none;
+    margin-bottom: 15px;
+    text-align: center;
+    font-size: 14px;
 }
 
-.strength-bar {
-    height: 8px;
-    margin-top: 15px;
-    border-radius: 5px;
-    transition: 0.3s;
+.buttons {
+    display: flex;
+    justify-content: space-between;
+    flex-wrap: wrap;
 }
 
-.strength-text {
-    margin-top: 10px;
+button {
+    flex: 1 1 48%;
+    padding: 10px;
+    margin: 5px 0;
+    border: none;
+    border-radius: 10px;
+    cursor: pointer;
     font-weight: bold;
+    transition: 0.3s;
+    color: white;
 }
 
-.weak {
-    width: 33%;
-    background: red;
+.encrypt {
+    background: linear-gradient(45deg, #00c6ff, #0072ff);
 }
 
-.medium {
-    width: 66%;
-    background: orange;
+.decrypt {
+    background: linear-gradient(45deg, #ff512f, #dd2476);
 }
 
-.strong {
-    width: 100%;
-    background: green;
+.copy {
+    background: linear-gradient(45deg, #1d976c, #93f9b9);
+}
+
+.clear {
+    background: linear-gradient(45deg, #757f9a, #d7dde8);
+    color: black;
+}
+
+button:hover {
+    transform: scale(1.05);
+}
+
+.output {
+    margin-top: 15px;
+    padding: 10px;
+    border-radius: 10px;
+    background: rgba(255,255,255,0.1);
+    min-height: 40px;
+    word-wrap: break-word;
+    font-size: 14px;
 }
 </style>
 </head>
@@ -69,60 +121,68 @@ input {
 <body>
 
 <div class="container">
-    <h2>Password Strength Checker</h2>
-    <input type="password" id="password" placeholder="Enter your password" onkeyup="checkStrength()">
-    
-    <div class="strength-bar" id="strengthBar"></div>
-    <div class="strength-text" id="strengthText"></div>
+    <h2>🔐 Secure Text Encryptor</h2>
+
+    <textarea id="inputText" placeholder="Enter your message..."></textarea>
+    <input type="number" id="shiftKey" placeholder="Enter shift key (example: 3)" value="3">
+
+    <div class="buttons">
+        <button class="encrypt" onclick="encryptText()">Encrypt</button>
+        <button class="decrypt" onclick="decryptText()">Decrypt</button>
+        <button class="copy" onclick="copyText()">Copy</button>
+        <button class="clear" onclick="clearText()">Clear</button>
+    </div>
+
+    <div class="output" id="result"></div>
 </div>
 
 <script>
-function checkStrength() {
-    const password = document.getElementById("password").value;
-    const strengthBar = document.getElementById("strengthBar");
-    const strengthText = document.getElementById("strengthText");
+function caesarCipher(text, shift) {
+    let result = "";
+    shift = shift % 26;
 
-    let strength = 0;
+    for (let i = 0; i < text.length; i++) {
+        let char = text[i];
 
-    // Length check
-    if (password.length >= 8) strength++;
+        if (char.match(/[a-z]/i)) {
+            let code = text.charCodeAt(i);
 
-    // Uppercase check
-    if (/[A-Z]/.test(password)) strength++;
+            if (code >= 65 && code <= 90) {
+                char = String.fromCharCode(((code - 65 + shift + 26) % 26) + 65);
+            } else if (code >= 97 && code <= 122) {
+                char = String.fromCharCode(((code - 97 + shift + 26) % 26) + 97);
+            }
+        }
 
-    // Lowercase check
-    if (/[a-z]/.test(password)) strength++;
-
-    // Number check
-    if (/[0-9]/.test(password)) strength++;
-
-    // Special character check
-    if (/[^A-Za-z0-9]/.test(password)) strength++;
-
-    // Reset classes
-    strengthBar.className = "strength-bar";
-
-    if (password.length === 0) {
-        strengthBar.style.width = "0%";
-        strengthText.innerText = "";
-        return;
+        result += char;
     }
+    return result;
+}
 
-    if (strength <= 2) {
-        strengthBar.classList.add("weak");
-        strengthText.innerText = "Weak Password";
-        strengthText.style.color = "red";
-    } 
-    else if (strength === 3 || strength === 4) {
-        strengthBar.classList.add("medium");
-        strengthText.innerText = "Medium Password";
-        strengthText.style.color = "orange";
-    } 
-    else {
-        strengthBar.classList.add("strong");
-        strengthText.innerText = "Strong Password";
-        strengthText.style.color = "green";
-    }
+function encryptText() {
+    let text = document.getElementById("inputText").value;
+    let shift = parseInt(document.getElementById("shiftKey").value);
+    if (isNaN(shift)) return alert("Enter valid shift key!");
+    document.getElementById("result").innerText = caesarCipher(text, shift);
+}
+
+function decryptText() {
+    let text = document.getElementById("inputText").value;
+    let shift = parseInt(document.getElementById("shiftKey").value);
+    if (isNaN(shift)) return alert("Enter valid shift key!");
+    document.getElementById("result").innerText = caesarCipher(text, -shift);
+}
+
+function copyText() {
+    let result = document.getElementById("result").innerText;
+    if (!result) return alert("Nothing to copy!");
+    navigator.clipboard.writeText(result);
+    alert("Copied to clipboard!");
+}
+
+function clearText() {
+    document.getElementById("inputText").value = "";
+    document.getElementById("result").innerText = "";
 }
 </script>
 
